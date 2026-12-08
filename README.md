@@ -24,6 +24,8 @@ style: dial   # classic (Standard) oder dial
 
 Im visuellen Editor findest du die Auswahl unter „Darstellung". Ohne `style` bleibt alles wie bisher.
 
+Im Dial stehen unten im Zifferblatt Statussymbole mit Farbe: Heizkörper (orange = Zone an, grau = Zone aus), Flamme (heizt gerade), Blatt (ECO, blau) sowie Fenster, Handverstellung, Sonne, Vorheizen, Home Office, Bett und Problem. Die +/−-Tasten entfallen, der Sollwert wird am Ring gezogen. Der Untertitel unter dem Zonennamen lässt sich mit `show_subtitle: false` ausblenden (im Editor: „Untertitel anzeigen"), denn der Statustext steht schon im Zifferblatt.
+
 ![Dial-Darstellung](docs/dial-preview.png)
 
 ## Bedienung der Solltemperatur
