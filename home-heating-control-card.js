@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.5.2"; // x-release-please-version
+const CARD_VERSION = "0.5.3"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -205,6 +205,9 @@ const MODES_STYLE = `
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
   .row .lbl { color: var(--secondary-text-color); font-size: 13px; }
   input { font: inherit; color: inherit; background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 6px 8px; max-width: 200px; }
+  .dtbox { display: inline-flex; align-items: center; gap: 8px; position: relative; }
+  .dtbox .none { font-size: 12px; color: var(--secondary-text-color); font-style: italic; }
+  input.empty { color: var(--disabled-text-color, #8a8a8a); opacity: .55; }
   .step { display: flex; align-items: center; gap: 8px; }
   .step button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--divider-color); background: none; color: inherit; cursor: pointer; }
   .x { background: none; border: none; color: inherit; cursor: pointer; font-size: 22px; line-height: 1; padding: 4px 8px; }
@@ -274,7 +277,9 @@ class HhcModesDialog extends HTMLElement {
       if (!id) return "";
       const s = this._state(id)?.state;
       const val = s && s !== "unknown" && s !== "unavailable" ? this._toLocalInput(s) : "";
-      return `<div class="row"><span class="lbl">${label}</span><input type="datetime-local" data-dt="${id}" value="${val}"></div>`;
+      // Leer: Safari/Chrome zeigen im Feld ein graues Beispieldatum, deshalb ein klarer Hinweis
+      const empty = val === "";
+      return `<div class="row"><span class="lbl">${label}</span><span class="dtbox">${empty ? '<span class="none">nicht gesetzt</span>' : ""}<input type="datetime-local" data-dt="${id}" value="${val}" class="${empty ? "empty" : ""}"></span></div>`;
     };
     const timeRow = (key, label) => {
       const id = g[`time.${key}`];
