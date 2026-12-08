@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.1.0"; // x-release-please-version
+const CARD_VERSION = "0.2.0"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -50,16 +50,18 @@ const STYLE = `
   .iconbtn { background: none; border: none; cursor: pointer; color: var(--secondary-text-color); padding: 6px; border-radius: 50%; display: inline-flex; }
   .iconbtn:hover { background: var(--secondary-background-color); }
   .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
-  .badge.heat { background: rgba(255,152,0,.18); color: var(--warning-color, #ff9800); }
+  .badge.heat { background: rgba(255,152,0,.18); color: var(--hhc-heat, #ff9800); }
   .badge.eco { background: rgba(33,150,243,.16); color: var(--info-color, #2196f3); }
   .badge.warn { background: rgba(244,67,54,.16); color: var(--error-color, #f44336); }
-  .dialwrap { position: relative; width: 100%; max-width: 240px; margin: 0 auto; touch-action: none; }
+  .dialwrap { position: relative; width: 100%; max-width: 260px; margin: 0 auto; touch-action: none; }
   svg { width: 100%; height: auto; display: block; touch-action: none; }
   .track { stroke: var(--divider-color, #ddd); fill: none; stroke-width: 12; stroke-linecap: round; }
   .val { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke .3s; }
   .knob { fill: var(--card-background-color, #fff); stroke-width: 4; cursor: grab; }
-  .room { fill: var(--primary-text-color); }
-  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; }
+  .room { stroke: var(--primary-text-color); stroke-width: 3; stroke-linecap: round; }
+  .center { position: absolute; left: 0; right: 0; top: 56.1%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; text-align: center; }
+  .pm { position: absolute; left: 50%; top: 86.6%; transform: translate(-50%, -50%); display: flex; gap: 12px; }
+  .pm .round { width: 38px; height: 38px; background: var(--card-background-color); }
   .target { font-size: 44px; font-weight: 500; line-height: 1; color: var(--primary-text-color); }
   .target.pending { color: var(--primary-color); }
   .small { font-size: 12px; color: var(--secondary-text-color); margin-top: 4px; }
@@ -71,7 +73,7 @@ const STYLE = `
   .hint { font-size: 11px; color: var(--secondary-text-color); text-align: center; min-height: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-  .chip.on { background: rgba(255,152,0,.18); border-color: rgba(255,152,0,.5); color: var(--warning-color, #ff9800); }
+  .chip.on { background: rgba(255,152,0,.18); border-color: rgba(255,152,0,.5); color: var(--hhc-heat, #ff9800); }
   .chip.eco.on { background: rgba(33,150,243,.16); border-color: rgba(33,150,243,.5); color: var(--info-color, #2196f3); }
   .chip.info { cursor: default; }
   .stepper { display: flex; align-items: center; justify-content: space-between; background: var(--secondary-background-color); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
@@ -145,7 +147,19 @@ const MODES_STYLE = `
   :host { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; }
   .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
   .panel { position: relative; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--card-background-color, #fff); color: var(--primary-text-color, #222); border-radius: 16px; padding: 18px; font-family: var(--paper-font-body1_-_font-family, inherit); display: flex; flex-direction: column; gap: 14px; }
-  h2 { margin: 0; font-size: 18px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+  h2 { margin: 0; font-size: 18px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; position: sticky; top: -18px; margin-top: -18px; padding: 18px 0 10px; background: var(--card-background-color, #fff); z-index: 1; }
+  .mode { border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .mode.on { border-color: rgba(255,152,0,.5); background: rgba(255,152,0,.08); }
+  .mode.eco.on { border-color: rgba(33,150,243,.5); background: rgba(33,150,243,.08); }
+  .mode.party.on { border-color: rgba(156,39,176,.5); background: rgba(156,39,176,.08); }
+  .mh { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+  .mh .grow { flex: 1; }
+  .sw { width: 46px; height: 26px; border-radius: 13px; border: none; background: var(--divider-color); position: relative; cursor: pointer; padding: 0; transition: background .2s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .sw.on { background: var(--hhc-heat, #ff9800); }
+  .eco .sw.on { background: var(--info-color, #2196f3); }
+  .party .sw.on { background: #9c27b0; }
+  .sw.on::after { transform: translateX(20px); }
   h3 { margin: 4px 0 0; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tile { border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px 6px; background: none; color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; }
@@ -207,11 +221,11 @@ class HhcModesDialog extends HTMLElement {
   _render() {
     const g = this._ids;
     const hass = this._hass;
-    const tile = (key, icon, label, cls = "") => {
+    const mode = (key, icon, label, cls, inner = "") => {
       const id = g[`switch.${key}`];
       if (!id) return "";
       const on = this._state(id)?.state === "on";
-      return `<button class="tile ${cls} ${on ? "on" : ""}" data-toggle="${id}"><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
+      return `<div class="mode ${cls} ${on ? "on" : ""}"><div class="mh"><ha-icon icon="${icon}"></ha-icon><span class="grow">${label}</span><button class="sw ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${label}" data-toggle="${id}"></button></div>${inner}</div>`;
     };
     const stepRow = (key, label, step, unit) => {
       const id = g[`number.${key}`];
@@ -237,23 +251,12 @@ class HhcModesDialog extends HTMLElement {
       <div class="scrim" data-close></div>
       <div class="panel">
         <h2>Heizung, alle Zonen<button class="x" data-close aria-label="Schließen">×</button></h2>
-        <div class="grid">
-          ${tile("winter", "mdi:radiator", "Heizung aktiv")}
-          ${tile("comfort_always", "mdi:sofa", "Komfort dauerhaft")}
-          ${tile("eco", "mdi:leaf", "ECO dauerhaft", "eco")}
-        </div>
-        <h3>Party</h3>
-        <div class="grid">${tile("party", "mdi:party-popper", "Party", "party")}</div>
-        ${stepRow("party_hours", "Dauer", 1, "h")}
-        ${stepRow("party_temp", "Temperatur (0 = Komfort)", 0.5, "°C")}
-        <h3>Urlaub</h3>
-        <div class="grid">${tile("vacation", "mdi:beach", "Urlaub")}</div>
-        ${dtRow("vacation_return", "Rückkehr")}
-        <h3>Home Office</h3>
-        <div class="grid">${tile("homeoffice", "mdi:laptop-account", "Home Office")}</div>
-        ${dtRow("homeoffice_until", "Bis (leer = bis Ausschalten)")}
-        ${timeRow("homeoffice_start", "Von (Uhrzeit)")}
-        ${timeRow("homeoffice_end", "Bis (Uhrzeit)")}
+        ${mode("winter", "mdi:radiator", "Heizung aktiv", "")}
+        ${mode("comfort_always", "mdi:sofa", "Komfort dauerhaft", "")}
+        ${mode("eco", "mdi:leaf", "ECO dauerhaft", "eco")}
+        ${mode("party", "mdi:party-popper", "Party", "party", stepRow("party_hours", "Dauer", 1, "h") + stepRow("party_temp", "Temperatur (0 = Komfort)", 0.5, "°C"))}
+        ${mode("vacation", "mdi:beach", "Urlaub", "", dtRow("vacation_return", "Rückkehr"))}
+        ${mode("homeoffice", "mdi:laptop-account", "Home Office", "", dtRow("homeoffice_until", "Bis (leer = bis Ausschalten)") + timeRow("homeoffice_start", "Von (Uhrzeit)") + timeRow("homeoffice_end", "Bis (Uhrzeit)"))}
       </div>`;
     this._bind(hass);
   }
@@ -334,6 +337,7 @@ class HomeHeatingControlCard extends HTMLElement {
     if (!config || !config.entity) throw new Error("Bitte den Entscheidungssensor der Zone als 'entity' angeben.");
     this._config = config;
     this._built = false;
+    this._pmBound = false;
     this._sig = "";
     if (this._hass) this._update();
   }
@@ -392,13 +396,14 @@ class HomeHeatingControlCard extends HTMLElement {
           <button class="iconbtn" id="modes" aria-label="Modi für alle Zonen"><ha-icon icon="mdi:tune-variant"></ha-icon></button>
         </div>
         <div class="dialwrap" id="dialwrap">
-          <svg viewBox="0 0 200 200" id="svg" role="slider" aria-label="Solltemperatur">
+          <svg viewBox="0 8 200 164" id="svg" role="slider" aria-label="Solltemperatur">
             <path class="track" id="track"></path>
             <path class="val" id="val"></path>
-            <circle class="room" id="room" r="3"></circle>
+            <line class="room" id="room" x1="-50" y1="-50" x2="-50" y2="-50"></line>
             <circle class="knob" id="knob" r="10"></circle>
           </svg>
           <div class="center"><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>
+          <div class="pm"><button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button></div>
         </div>
         <div class="controls" id="controls"></div>
         <div class="hint" id="hint"></div>
@@ -552,7 +557,7 @@ class HomeHeatingControlCard extends HTMLElement {
     const windowOpen = a.window_open === true;
     const heating = thermostats.some((id) => hass.states[id].attributes.hvac_action === "heating");
 
-    const zoneName = this._config.name || (dec.attributes.friendly_name || "").replace(/\s*Entscheidung\s*$/i, "") || "Zone";
+    const zoneName = this._config.name || (dec.attributes.friendly_name || "").replace(/\s*Entscheidung\s*$/i, "").replace(/^Heizung\s+/i, "") || "Zone";
     root.getElementById("name").textContent = zoneName;
     const text = (hass.formatEntityState ? hass.formatEntityState(dec) : null) || REASON_TEXT[dec.state] || dec.state;
     root.getElementById("sub").textContent = manual ? `Handverstellung, davor: ${REASON_TEXT[reason] || reason}` : text;
@@ -576,7 +581,7 @@ class HomeHeatingControlCard extends HTMLElement {
     const { min, max } = this._range();
     const target = this._pending !== null ? this._pending : this._target();
     const frac = (v) => Math.min(1, Math.max(0, (v - min) / (max - min)));
-    const color = windowOpen ? "var(--error-color,#f44336)" : heating || !ECO_REASONS.has(reason) ? "var(--warning-color,#ff9800)" : "var(--info-color,#2196f3)";
+    const color = windowOpen ? "var(--error-color,#f44336)" : heating || !ECO_REASONS.has(reason) ? "var(--hhc-heat,#ff9800)" : "var(--info-color,#2196f3)";
     const val = root.getElementById("val");
     const knob = root.getElementById("knob");
     if (target === null) {
@@ -595,12 +600,18 @@ class HomeHeatingControlCard extends HTMLElement {
     const roomT = Number(a.room_temperature);
     const roomDot = root.getElementById("room");
     if (Number.isFinite(roomT)) {
-      const [rx, ry] = polar(100, 100, 94, ARC_START + frac(roomT) * ARC_SWEEP);
-      roomDot.setAttribute("cx", rx.toFixed(2));
-      roomDot.setAttribute("cy", ry.toFixed(2));
+      const ang = ARC_START + frac(roomT) * ARC_SWEEP;
+      const [x1, y1] = polar(100, 100, 70, ang);
+      const [x2, y2] = polar(100, 100, 90, ang);
+      roomDot.setAttribute("x1", x1.toFixed(2));
+      roomDot.setAttribute("y1", y1.toFixed(2));
+      roomDot.setAttribute("x2", x2.toFixed(2));
+      roomDot.setAttribute("y2", y2.toFixed(2));
     } else {
-      roomDot.setAttribute("cx", "-50");
-      roomDot.setAttribute("cy", "-50");
+      roomDot.setAttribute("x1", "-50");
+      roomDot.setAttribute("y1", "-50");
+      roomDot.setAttribute("x2", "-50");
+      roomDot.setAttribute("y2", "-50");
     }
     const t = root.getElementById("target");
     t.textContent = fmtTemp(target);
@@ -615,11 +626,13 @@ class HomeHeatingControlCard extends HTMLElement {
       root.getElementById("apply").addEventListener("click", () => this._applyPending());
       root.getElementById("cancel").addEventListener("click", () => this._cancelPending());
     } else {
-      controls.innerHTML = `<button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button>`;
+      controls.innerHTML = "";
       root.getElementById("hint").textContent = thermostats.length ? "" : "Keine Thermostate gefunden";
-      const cur = this._target();
-      root.getElementById("minus").addEventListener("click", () => this._setPending((cur ?? min) - STEP));
-      root.getElementById("plus").addEventListener("click", () => this._setPending((cur ?? min) + STEP));
+    }
+    if (!this._pmBound) {
+      this._pmBound = true;
+      root.getElementById("minus").addEventListener("click", () => this._setPending((this._pending ?? this._target() ?? this._range().min) - STEP));
+      root.getElementById("plus").addEventListener("click", () => this._setPending((this._pending ?? this._target() ?? this._range().min) + STEP));
     }
 
     // Chips
