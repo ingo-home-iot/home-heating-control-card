@@ -2,7 +2,7 @@
 
 Dashboard-Karte pro Zone für die Integration [Home Heating Control](https://github.com/ingo-home-iot/home-heating-control). Benötigt Integration **ab Version 0.7.0** (Attribut `thermostats` am Entscheidungssensor).
 
-![Vorschau der Zonenkarte](docs/preview.svg)
+![Zonenkarte im Dial-Stil (links, zwei Varianten) und klassisch (rechts)](docs/screenshot-cards.png)
 
 ## Was die Karte zeigt
 
@@ -14,7 +14,7 @@ Dashboard-Karte pro Zone für die Integration [Home Heating Control](https://git
 
 ## Darstellung „Dial" (ab 0.3.0)
 
-Neben der klassischen Ringanzeige gibt es einen Drehknopf mit Rändelring. Der Ring leuchtet je nach Zustand orange (heizt), blau (ECO) oder rot (Fenster offen). Kleine Symbole im Zifferblatt zeigen Heizen, ECO, Handverstellung, Sonne, Vorheizen, Home Office, Bett und Problem. Der Sollwert wird wie gewohnt am Ring gezogen oder mit +/− geändert und erst nach „Übernehmen" gesendet.
+Neben der klassischen Ringanzeige gibt es einen Drehknopf mit Rändelring. Der Ring leuchtet je nach Zustand orange (heizt), blau (ECO) oder rot (Fenster offen). Kleine Symbole im Zifferblatt zeigen Heizen, ECO, Handverstellung, Sonne, Vorheizen, Home Office, Bett und Problem. Der Sollwert wird am Ring gezogen und erst nach „Übernehmen" gesendet.
 
 ```yaml
 type: custom:home-heating-control-card
@@ -38,7 +38,12 @@ Anzeige-Optionen (alle im Editor schaltbar, ab 0.5.0):
 
 Die Chips „Zone an" und „ECO nur hier" stehen im Dial zentriert.
 
-![Dial-Darstellung](docs/dial-preview.png)
+## Popup „Heizung, alle Zonen"
+
+Langer Druck auf den Titel oder Tipp auf das Regler-Symbol öffnet die globalen Modi:
+
+![Popup mit den globalen Modi](docs/screenshot-modes-popup.png)
+
 
 ## Bedienung der Solltemperatur
 
