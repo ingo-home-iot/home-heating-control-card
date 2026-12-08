@@ -13,6 +13,7 @@ const SET_TIMEOUT_MS = 15000;
 const LONG_PRESS_MS = 550;
 const ARC_START = 135;
 const ARC_SWEEP = 270;
+const TICKS = 90; // Rändelstriche im Dial-Stil
 
 const REASON_TEXT = {
   zone_disabled: "Zone aus",
@@ -88,6 +89,30 @@ const STYLE = `
   .foot .k { font-size: 11px; color: var(--secondary-text-color); margin: 0; }
   .foot .v { font-size: 13px; margin: 2px 0 0; color: var(--primary-text-color); }
   .err { font-size: 13px; color: var(--error-color, #f44336); }
+
+  /* ---- Stil "dial": Drehknopf mit Rändelring ---- */
+  .dial .dialwrap { max-width: 300px; }
+  .dial svg { overflow: visible; --c: var(--hhc-heat, #ff9800); }
+  .dial .bezel { fill: #151517; stroke: #2b2b2e; stroke-width: 1; }
+  .dial .face { fill: url(#hhcface); stroke: #000; stroke-width: 1.5; }
+  .dial .tick { stroke: #4a4a4e; stroke-width: 1.7; stroke-linecap: round; transition: stroke .25s; }
+  .dial .tick.lit { stroke: var(--c); }
+  .dial .halo { fill: none; stroke: var(--c); stroke-width: 7; opacity: .32; filter: blur(5px); transition: stroke .3s; }
+  .dial .track { stroke: none; }
+  .dial .val { stroke-width: 2.4; filter: drop-shadow(0 0 3px var(--c)); }
+  .dial .knob { fill: var(--c); stroke: #0b0b0c; stroke-width: 1.5; }
+  .dial .room { stroke: #e8e8e8; stroke-width: 2.4; }
+  .dial .center { top: 51%; }
+  .dial .set { font-size: 11px; letter-spacing: .24em; color: var(--c); margin-bottom: 4px; }
+  .dial .target { color: #f2f2f2; font-size: 46px; font-weight: 400; }
+  .dial .target.pending { color: #64b5f6; }
+  .dial .small { color: #9a9a9e; }
+  .dial .icons { position: absolute; left: 0; right: 0; top: 25%; display: flex; justify-content: center; gap: 9px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 17px; }
+  .dial .icons .on { color: var(--c); }
+  .dial .icons .warn { color: var(--error-color, #f44336); }
+  .dial .pm { top: 79%; gap: 10px; }
+  .dial .pm .round { width: 34px; height: 34px; font-size: 20px; background: #161618; border-color: #333; color: #ddd; }
+  .dial .pm .round:hover { background: #222226; }
 `;
 
 function fmtTemp(v) {
@@ -387,16 +412,37 @@ class HomeHeatingControlCard extends HTMLElement {
 
   /* ---- Aufbau ---------------------------------------------------------------------- */
 
-  _build() {
-    this.shadowRoot.innerHTML = `
-      <style>${STYLE}</style>
-      <ha-card>
-        <div class="head">
-          <div class="titles" id="titles"><p class="name" id="name"></p><p class="sub" id="sub"></p></div>
-          <span class="badge" id="badge"></span>
-          <button class="iconbtn" id="modes" aria-label="Modi für alle Zonen"><ha-icon icon="mdi:tune-variant"></ha-icon></button>
-        </div>
-        <div class="dialwrap" id="dialwrap">
+  _isDial() {
+    return this._config && this._config.style === "dial";
+  }
+
+  _dialMarkup() {
+    let ticks = "";
+    for (let i = 0; i < TICKS; i++) {
+      const ang = (360 / TICKS) * i;
+      const [x1, y1] = polar(100, 100, 94, ang);
+      const [x2, y2] = polar(100, 100, 99.5, ang);
+      ticks += `<line class="tick" data-a="${ang}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"></line>`;
+    }
+    return `
+          <svg viewBox="-4 -4 208 208" id="svg" role="slider" aria-label="Solltemperatur">
+            <defs><radialGradient id="hhcface" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#1c1c1f"></stop><stop offset="1" stop-color="#070708"></stop></radialGradient></defs>
+            <circle class="halo" id="halo" cx="100" cy="100" r="98"></circle>
+            <circle class="bezel" cx="100" cy="100" r="100"></circle>
+            ${ticks}
+            <circle class="face" cx="100" cy="100" r="88"></circle>
+            <path class="track" id="track"></path>
+            <path class="val" id="val"></path>
+            <line class="room" id="room" x1="-50" y1="-50" x2="-50" y2="-50"></line>
+            <circle class="knob" id="knob" r="4.5"></circle>
+          </svg>
+          <div class="icons" id="icons"></div>
+          <div class="center"><div class="set">SET</div><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>
+          <div class="pm"><button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button></div>`;
+  }
+
+  _classicMarkup() {
+    return `
           <svg viewBox="0 8 200 164" id="svg" role="slider" aria-label="Solltemperatur">
             <path class="track" id="track"></path>
             <path class="val" id="val"></path>
@@ -404,7 +450,21 @@ class HomeHeatingControlCard extends HTMLElement {
             <circle class="knob" id="knob" r="10"></circle>
           </svg>
           <div class="center"><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>
-          <div class="pm"><button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button></div>
+          <div class="pm"><button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button></div>`;
+  }
+
+  _build() {
+    const dial = this._isDial();
+    this._R = dial ? 88 : 80;
+    this.shadowRoot.innerHTML = `
+      <style>${STYLE}</style>
+      <ha-card class="${dial ? "dial" : ""}">
+        <div class="head">
+          <div class="titles" id="titles"><p class="name" id="name"></p><p class="sub" id="sub"></p></div>
+          <span class="badge" id="badge"></span>
+          <button class="iconbtn" id="modes" aria-label="Modi für alle Zonen"><ha-icon icon="mdi:tune-variant"></ha-icon></button>
+        </div>
+        <div class="dialwrap" id="dialwrap">${dial ? this._dialMarkup() : this._classicMarkup()}
         </div>
         <div class="controls" id="controls"></div>
         <div class="hint" id="hint"></div>
@@ -414,7 +474,7 @@ class HomeHeatingControlCard extends HTMLElement {
         <div class="foot" id="foot"></div>
       </ha-card>`;
     const root = this.shadowRoot;
-    root.getElementById("track").setAttribute("d", arcPath(100, 100, 80, ARC_START, ARC_SWEEP));
+    root.getElementById("track").setAttribute("d", arcPath(100, 100, this._R, ARC_START, ARC_SWEEP));
     this._bindHead();
     this._bindDial();
     this._built = true;
@@ -540,6 +600,29 @@ class HomeHeatingControlCard extends HTMLElement {
     if (this._dialog && this._dialog.isConnected) this._dialog.hass = this._hass;
   }
 
+  _paintDial(color, sweepDeg, f) {
+    const root = this.shadowRoot;
+    const svg = root.getElementById("svg");
+    svg.style.setProperty("--c", color);
+    root.querySelectorAll(".tick").forEach((tick) => {
+      const rel = (Number(tick.dataset.a) - ARC_START + 360) % 360;
+      tick.classList.toggle("lit", rel <= sweepDeg + 0.5 && rel <= ARC_SWEEP);
+    });
+    const hass = this._hass;
+    const ic = (icon, cls, title) => `<ha-icon icon="${icon}" class="${cls}" title="${title}"></ha-icon>`;
+    const items = [];
+    if (f.windowOpen) items.push(ic("mdi:window-open-variant", "warn", "Fenster offen"));
+    if (f.heating) items.push(ic("mdi:fire", "on", "heizt"));
+    else if (ECO_REASONS.has(f.reason)) items.push(ic("mdi:leaf", "on", "ECO"));
+    if (f.manual) items.push(ic("mdi:hand-back-right", "on", "Handverstellung"));
+    if (f.a.sun_active) items.push(ic("mdi:weather-sunny", "", "Sonne"));
+    if (f.a.preheat) items.push(ic("mdi:clock-fast", "", "Vorheizen"));
+    if (f.a.homeoffice) items.push(ic("mdi:laptop-account", "", "Home Office"));
+    if (f.a.bed_occupied) items.push(ic("mdi:bed", "", "Bett belegt"));
+    if (f.ids.problem && hass.states[f.ids.problem]?.state === "on") items.push(ic("mdi:alert-circle-outline", "warn", "Problem"));
+    root.getElementById("icons").innerHTML = items.join("");
+  }
+
   _paint() {
     if (!this._hass || !this._built) return;
     const hass = this._hass;
@@ -591,19 +674,20 @@ class HomeHeatingControlCard extends HTMLElement {
       knob.setAttribute("cy", "-50");
     } else {
       const sweep = Math.max(0.01, frac(target) * ARC_SWEEP);
-      val.setAttribute("d", arcPath(100, 100, 80, ARC_START, sweep));
+      val.setAttribute("d", arcPath(100, 100, this._R, ARC_START, sweep));
       val.style.stroke = color;
-      const [kx, ky] = polar(100, 100, 80, ARC_START + frac(target) * ARC_SWEEP);
+      const [kx, ky] = polar(100, 100, this._R, ARC_START + frac(target) * ARC_SWEEP);
       knob.setAttribute("cx", kx.toFixed(2));
       knob.setAttribute("cy", ky.toFixed(2));
       knob.style.stroke = color;
     }
+    if (this._isDial()) this._paintDial(color, target === null ? 0 : frac(target) * ARC_SWEEP, { heating, windowOpen, manual, reason, a, ids });
     const roomT = Number(a.room_temperature);
     const roomDot = root.getElementById("room");
     if (Number.isFinite(roomT)) {
       const ang = ARC_START + frac(roomT) * ARC_SWEEP;
-      const [x1, y1] = polar(100, 100, 70, ang);
-      const [x2, y2] = polar(100, 100, 90, ang);
+      const [x1, y1] = polar(100, 100, this._R - 10, ang);
+      const [x2, y2] = polar(100, 100, this._R + 10, ang);
       roomDot.setAttribute("x1", x1.toFixed(2));
       roomDot.setAttribute("y1", y1.toFixed(2));
       roomDot.setAttribute("x2", x2.toFixed(2));
@@ -645,11 +729,12 @@ class HomeHeatingControlCard extends HTMLElement {
     };
     chip(ids.enabled, "mdi:radiator", "Zone an");
     chip(ids.eco, "mdi:leaf", "ECO nur hier", "eco");
-    if (a.sun_active) chips.push(`<span class="chip info"><ha-icon icon="mdi:weather-sunny" style="--mdc-icon-size:18px"></ha-icon>Sonne ${fmtTemp(-Math.abs(Number(a.sun_reduction) || 0))}</span>`);
-    if (a.preheat) chips.push(`<span class="chip info"><ha-icon icon="mdi:fire" style="--mdc-icon-size:18px"></ha-icon>Vorheizen</span>`);
-    if (a.homeoffice) chips.push(`<span class="chip info"><ha-icon icon="mdi:laptop-account" style="--mdc-icon-size:18px"></ha-icon>Home Office</span>`);
-    if (a.bed_occupied) chips.push(`<span class="chip info"><ha-icon icon="mdi:bed" style="--mdc-icon-size:18px"></ha-icon>Bett belegt</span>`);
-    if (ids.problem && hass.states[ids.problem]?.state === "on") chips.push(`<span class="chip info" style="color:var(--error-color,#f44336)"><ha-icon icon="mdi:alert-circle-outline" style="--mdc-icon-size:18px"></ha-icon>Problem</span>`);
+    const classic = !this._isDial();
+    if (classic && a.sun_active) chips.push(`<span class="chip info"><ha-icon icon="mdi:weather-sunny" style="--mdc-icon-size:18px"></ha-icon>Sonne ${fmtTemp(-Math.abs(Number(a.sun_reduction) || 0))}</span>`);
+    if (classic && a.preheat) chips.push(`<span class="chip info"><ha-icon icon="mdi:fire" style="--mdc-icon-size:18px"></ha-icon>Vorheizen</span>`);
+    if (classic && a.homeoffice) chips.push(`<span class="chip info"><ha-icon icon="mdi:laptop-account" style="--mdc-icon-size:18px"></ha-icon>Home Office</span>`);
+    if (classic && a.bed_occupied) chips.push(`<span class="chip info"><ha-icon icon="mdi:bed" style="--mdc-icon-size:18px"></ha-icon>Bett belegt</span>`);
+    if (classic && ids.problem && hass.states[ids.problem]?.state === "on") chips.push(`<span class="chip info" style="color:var(--error-color,#f44336)"><ha-icon icon="mdi:alert-circle-outline" style="--mdc-icon-size:18px"></ha-icon>Problem</span>`);
     const chipBox = root.getElementById("chips");
     chipBox.innerHTML = chips.join("");
     chipBox.querySelectorAll("[data-toggle]").forEach((el) =>
@@ -735,8 +820,21 @@ class HomeHeatingControlCardEditor extends HTMLElement {
         selector: { entity: { integration: "home_heating_control", domain: "sensor" } },
       },
       { name: "name", selector: { text: {} } },
+      {
+        name: "style",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "classic", label: "Klassisch" },
+              { value: "dial", label: "Dial (Drehknopf mit Rändelring)" },
+            ],
+          },
+        },
+      },
     ];
-    this._form.computeLabel = (s) => (s.name === "entity" ? "Entscheidungssensor der Zone" : "Name (optional)");
+    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung" };
+    this._form.computeLabel = (s) => labels[s.name] || s.name;
   }
 }
 

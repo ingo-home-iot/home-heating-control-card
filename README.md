@@ -12,6 +12,20 @@ Dashboard-Karte pro Zone für die Integration [Home Heating Control](https://git
 - Alle Thermostate der Zone mit Ist- und Soll-Temperatur (Tipp öffnet das Thermostat)
 - **Langer Druck auf den Titel** (oder Tipp auf das Regler-Symbol) öffnet ein Popup mit den globalen Modi: Heizung aktiv, Komfort, ECO, Party (Dauer, Temperatur), Urlaub (Rückkehr), Home Office (bis, von und bis Uhrzeit)
 
+## Darstellung „Dial" (ab 0.3.0)
+
+Neben der klassischen Ringanzeige gibt es einen Drehknopf mit Rändelring. Der Ring leuchtet je nach Zustand orange (heizt), blau (ECO) oder rot (Fenster offen). Kleine Symbole im Zifferblatt zeigen Heizen, ECO, Handverstellung, Sonne, Vorheizen, Home Office, Bett und Problem. Der Sollwert wird wie gewohnt am Ring gezogen oder mit +/− geändert und erst nach „Übernehmen" gesendet.
+
+```yaml
+type: custom:home-heating-control-card
+entity: sensor.heizung_arbeitszimmer_entscheidung
+style: dial   # classic (Standard) oder dial
+```
+
+Im visuellen Editor findest du die Auswahl unter „Darstellung". Ohne `style` bleibt alles wie bisher.
+
+![Dial-Darstellung](docs/dial-preview.png)
+
 ## Bedienung der Solltemperatur
 
 Ring ziehen oder +/− tippen. Gesendet wird **erst nach „Übernehmen“**. Ohne Bestätigung springt die Anzeige nach 15 Sekunden zurück. So gibt es keine versehentliche Handverstellung. Beim Übernehmen wird die Temperatur an alle Thermostate der Zone gesendet; die Integration zeigt dann „Handverstellung bis …“.
