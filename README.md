@@ -30,6 +30,7 @@ Anzeige-Optionen (alle im Editor schaltbar, ab 0.5.0):
 
 | Option | Bedeutung | Standard klassisch | Standard Dial |
 |---|---|---|---|
+| `show_name` | Überschrift (Zonenname, optional mit `name:`) | an | an |
 | `show_subtitle` | Untertitel unter dem Namen | an | an |
 | `show_badge` | Betriebsanzeige oben rechts (heizt / ECO / ruht) | an | an |
 | `show_thermostats` | Liste der Thermostate mit Ist/Soll | an | aus |
