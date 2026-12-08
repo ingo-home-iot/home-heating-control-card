@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.2.0"; // x-release-please-version
+const CARD_VERSION = "0.2.1"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -70,7 +70,8 @@ const STYLE = `
   .round:hover { background: var(--secondary-background-color); }
   .apply { padding: 8px 16px; border-radius: 999px; border: none; background: var(--primary-color); color: var(--text-primary-color, #fff); font-size: 14px; cursor: pointer; }
   .cancel { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); font-size: 14px; cursor: pointer; }
-  .hint { font-size: 11px; color: var(--secondary-text-color); text-align: center; min-height: 14px; }
+  .hint { font-size: 11px; color: var(--secondary-text-color); text-align: center; }
+  .hint:empty, .controls:empty, #chips:empty, #offset:empty, #trvs:empty { display: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .chip.on { background: rgba(255,152,0,.18); border-color: rgba(255,152,0,.5); color: var(--hhc-heat, #ff9800); }
