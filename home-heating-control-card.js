@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.5.1"; // x-release-please-version
+const CARD_VERSION = "0.5.2"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -43,7 +43,9 @@ const ECO_REASONS = new Set([
 
 const STYLE = `
   :host { display: block; }
-  ha-card { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  ha-card { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; position: relative; }
+  ha-card.bare { padding-top: 12px; }
+  ha-card.bare .head { position: absolute; top: 8px; right: 8px; z-index: 2; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; user-select: none; -webkit-user-select: none; }
   .head .titles { cursor: pointer; min-width: 0; flex: 1; }
   .name { font-size: 16px; font-weight: 500; margin: 0; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -677,6 +679,7 @@ class HomeHeatingControlCard extends HTMLElement {
 
     const badge = root.getElementById("badge");
     badge.style.display = this._opt("show_badge") ? "" : "none";
+    root.querySelector("ha-card").classList.toggle("bare", !this._opt("show_name") && !this._opt("show_subtitle") && !this._opt("show_badge"));
     badge.className = "badge";
     if (windowOpen) {
       badge.textContent = "Fenster offen";
