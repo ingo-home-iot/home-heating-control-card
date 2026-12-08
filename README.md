@@ -24,7 +24,18 @@ style: dial   # classic (Standard) oder dial
 
 Im visuellen Editor findest du die Auswahl unter „Darstellung". Ohne `style` bleibt alles wie bisher.
 
-Im Dial stehen unten im Zifferblatt Statussymbole mit Farbe: Heizkörper (orange = Zone an, grau = Zone aus), Flamme (heizt gerade), Blatt (ECO, blau) sowie Fenster, Handverstellung, Sonne, Vorheizen, Home Office, Bett und Problem. Die +/−-Tasten entfallen, der Sollwert wird am Ring gezogen. Der Untertitel unter dem Zonennamen lässt sich mit `show_subtitle: false` ausblenden (im Editor: „Untertitel anzeigen"), denn der Statustext steht schon im Zifferblatt.
+Im Dial stehen unten im Zifferblatt Statussymbole mit Farbe: Heizkörper (orange = Zone an, grau = Zone aus), Flamme (heizt gerade), Blatt (ECO, blau) sowie Fenster, Handverstellung, Sonne, Vorheizen, Home Office, Bett und Problem. Die +/−-Tasten entfallen, der Sollwert wird am Ring gezogen. Das Fenster-Symbol ist immer da (grau = zu, rot = offen), bei Handverstellung steht die Uhrzeit daneben, und unter den Symbolen steht die Heizzeit von heute.
+
+Anzeige-Optionen (alle im Editor schaltbar, ab 0.5.0):
+
+| Option | Bedeutung | Standard klassisch | Standard Dial |
+|---|---|---|---|
+| `show_subtitle` | Untertitel unter dem Namen | an | an |
+| `show_badge` | Betriebsanzeige oben rechts (heizt / ECO / ruht) | an | an |
+| `show_thermostats` | Liste der Thermostate mit Ist/Soll | an | aus |
+| `show_footer` | Fußzeile (Heizzeit, Handverstellung, Fenster), die Felder öffnen den Detaildialog | an | aus |
+
+Die Chips „Zone an" und „ECO nur hier" stehen im Dial zentriert.
 
 ![Dial-Darstellung](docs/dial-preview.png)
 
