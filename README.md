@@ -2,6 +2,8 @@
 
 Dashboard-Karte pro Zone für die Integration [Home Heating Control](https://github.com/ingo-home-iot/home-heating-control). Benötigt Integration **ab Version 0.7.0** (Attribut `thermostats` am Entscheidungssensor).
 
+![Vorschau der Zonenkarte](docs/preview.svg)
+
 ## Was die Karte zeigt
 
 - Ring-Regler für die Solltemperatur der Zone, Farbe nach Zustand (orange = Komfort/heizt, blau = ECO, rot = Fenster offen), Punkt für die Raumtemperatur
