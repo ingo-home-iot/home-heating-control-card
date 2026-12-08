@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.3.0"; // x-release-please-version
+const CARD_VERSION = "0.3.1"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -93,9 +93,10 @@ const STYLE = `
   /* ---- Stil "dial": Drehknopf mit Rändelring ---- */
   .dial .dialwrap { max-width: 300px; }
   .dial svg { overflow: visible; --c: var(--hhc-heat, #ff9800); }
-  .dial .bezel { fill: #151517; stroke: #2b2b2e; stroke-width: 1; }
+  .dial .bezel { fill: url(#hhcbezel); stroke: #6a6a70; stroke-width: 1.2; }
+  .dial .bezel-in { fill: none; stroke: #050506; stroke-width: 2; }
   .dial .face { fill: url(#hhcface); stroke: #000; stroke-width: 1.5; }
-  .dial .tick { stroke: #4a4a4e; stroke-width: 1.7; stroke-linecap: round; transition: stroke .25s; }
+  .dial .tick { stroke: #55555a; stroke-width: 2; stroke-linecap: round; transition: stroke .25s; }
   .dial .tick.lit { stroke: var(--c); }
   .dial .halo { fill: none; stroke: var(--c); stroke-width: 7; opacity: .32; filter: blur(5px); transition: stroke .3s; }
   .dial .track { stroke: none; }
@@ -107,7 +108,8 @@ const STYLE = `
   .dial .target { color: #f2f2f2; font-size: 46px; font-weight: 400; }
   .dial .target.pending { color: #64b5f6; }
   .dial .small { color: #9a9a9e; }
-  .dial .icons { position: absolute; left: 0; right: 0; top: 25%; display: flex; justify-content: center; gap: 9px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 17px; }
+  .dial .state { position: absolute; left: 20%; right: 20%; top: 30.5%; text-align: center; font-size: 11px; line-height: 1.2; color: #8f8f94; pointer-events: none; }
+  .dial .icons { position: absolute; left: 0; right: 0; top: 21.5%; display: flex; justify-content: center; gap: 9px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 17px; }
   .dial .icons .on { color: var(--c); }
   .dial .icons .warn { color: var(--error-color, #f44336); }
   .dial .pm { top: 79%; gap: 10px; }
@@ -420,15 +422,16 @@ class HomeHeatingControlCard extends HTMLElement {
     let ticks = "";
     for (let i = 0; i < TICKS; i++) {
       const ang = (360 / TICKS) * i;
-      const [x1, y1] = polar(100, 100, 94, ang);
-      const [x2, y2] = polar(100, 100, 99.5, ang);
+      const [x1, y1] = polar(100, 100, 92.5, ang);
+      const [x2, y2] = polar(100, 100, 99, ang);
       ticks += `<line class="tick" data-a="${ang}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"></line>`;
     }
     return `
           <svg viewBox="-4 -4 208 208" id="svg" role="slider" aria-label="Solltemperatur">
-            <defs><radialGradient id="hhcface" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#1c1c1f"></stop><stop offset="1" stop-color="#070708"></stop></radialGradient></defs>
-            <circle class="halo" id="halo" cx="100" cy="100" r="98"></circle>
-            <circle class="bezel" cx="100" cy="100" r="100"></circle>
+            <defs><radialGradient id="hhcface" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#1c1c1f"></stop><stop offset="1" stop-color="#070708"></stop></radialGradient><linearGradient id="hhcbezel" x1="15%" y1="0%" x2="85%" y2="100%"><stop offset="0" stop-color="#5b5b61"></stop><stop offset=".45" stop-color="#232326"></stop><stop offset="1" stop-color="#3f3f44"></stop></linearGradient></defs>
+            <circle class="halo" id="halo" cx="100" cy="100" r="101"></circle>
+            <circle class="bezel" cx="100" cy="100" r="102"></circle>
+            <circle class="bezel-in" cx="100" cy="100" r="90.5"></circle>
             ${ticks}
             <circle class="face" cx="100" cy="100" r="88"></circle>
             <path class="track" id="track"></path>
@@ -437,6 +440,7 @@ class HomeHeatingControlCard extends HTMLElement {
             <circle class="knob" id="knob" r="4.5"></circle>
           </svg>
           <div class="icons" id="icons"></div>
+          <div class="state" id="state"></div>
           <div class="center"><div class="set">SET</div><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>
           <div class="pm"><button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button></div>`;
   }
@@ -621,6 +625,7 @@ class HomeHeatingControlCard extends HTMLElement {
     if (f.a.bed_occupied) items.push(ic("mdi:bed", "", "Bett belegt"));
     if (f.ids.problem && hass.states[f.ids.problem]?.state === "on") items.push(ic("mdi:alert-circle-outline", "warn", "Problem"));
     root.getElementById("icons").innerHTML = items.join("");
+    root.getElementById("state").textContent = f.stateText;
   }
 
   _paint() {
@@ -681,7 +686,7 @@ class HomeHeatingControlCard extends HTMLElement {
       knob.setAttribute("cy", ky.toFixed(2));
       knob.style.stroke = color;
     }
-    if (this._isDial()) this._paintDial(color, target === null ? 0 : frac(target) * ARC_SWEEP, { heating, windowOpen, manual, reason, a, ids });
+    if (this._isDial()) this._paintDial(color, target === null ? 0 : frac(target) * ARC_SWEEP, { heating, windowOpen, manual, reason, a, ids, stateText: root.getElementById("sub").textContent });
     const roomT = Number(a.room_temperature);
     const roomDot = root.getElementById("room");
     if (Number.isFinite(roomT)) {
