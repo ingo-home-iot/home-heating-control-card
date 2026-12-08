@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.4.0"; // x-release-please-version
+const CARD_VERSION = "0.5.0"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -108,8 +108,13 @@ const STYLE = `
   .dial .target { color: #f2f2f2; font-size: 46px; font-weight: 400; }
   .dial .target.pending { color: #64b5f6; }
   .dial .small { color: #9a9a9e; }
+  .dial .hrs { position: absolute; left: 0; right: 0; top: 83%; text-align: center; font-size: 10.5px; color: #75757a; pointer-events: none; }
+  .dial .icons .ic { display: inline-flex; align-items: center; gap: 3px; }
+  .dial .icons .ic small { font-size: 10.5px; color: var(--c); }
+  .dial .chips { justify-content: center; }
+  .foot [data-info] { cursor: pointer; }
   .dial .state { position: absolute; left: 20%; right: 20%; top: 25%; text-align: center; font-size: 11px; line-height: 1.2; color: #8f8f94; pointer-events: none; }
-  .dial .icons { position: absolute; left: 0; right: 0; top: 73%; display: flex; justify-content: center; gap: 12px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 21px; }
+  .dial .icons { position: absolute; left: 0; right: 0; top: 73%; display: flex; justify-content: center; gap: 8px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 18px; }
   .dial .icons .heat { color: var(--hhc-heat, #ff9800); }
   .dial .icons .flame { color: #ff5722; filter: drop-shadow(0 0 4px rgba(255,87,34,.7)); }
   .dial .icons .eco { color: var(--info-color, #2196f3); }
@@ -419,6 +424,14 @@ class HomeHeatingControlCard extends HTMLElement {
     return this._config && this._config.style === "dial";
   }
 
+  // Anzeige-Optionen: ausdrücklich gesetzte Werte gelten immer; sonst Standard je Stil
+  // (klassisch: alles an; Dial: Fußzeile und Thermostat-Liste aus, weil das Zifferblatt sie zeigt).
+  _opt(key) {
+    const v = this._config[key];
+    if (v === true || v === false) return v;
+    return !(this._isDial() && (key === "show_footer" || key === "show_thermostats"));
+  }
+
   _dialMarkup() {
     let ticks = "";
     for (let i = 0; i < TICKS; i++) {
@@ -441,6 +454,7 @@ class HomeHeatingControlCard extends HTMLElement {
             <circle class="knob" id="knob" r="4.5"></circle>
           </svg>
           <div class="icons" id="icons"></div>
+          <div class="hrs" id="hrs"></div>
           <div class="state" id="state"></div>
           <div class="center"><div class="set">SOLL</div><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>`;
   }
@@ -617,10 +631,14 @@ class HomeHeatingControlCard extends HTMLElement {
     const items = [];
     const zoneOn = !f.ids.enabled || hass.states[f.ids.enabled]?.state !== "off";
     items.push(ic("mdi:radiator", zoneOn ? "heat" : "off", zoneOn ? "Zone an" : "Zone aus"));
-    if (f.windowOpen) items.push(ic("mdi:window-open-variant", "warn", "Fenster offen"));
+    items.push(f.windowOpen ? ic("mdi:window-open-variant", "warn", "Fenster offen") : ic("mdi:window-closed-variant", "off", "Fenster zu"));
     if (f.heating) items.push(ic("mdi:fire", "flame", "heizt"));
     if (ECO_REASONS.has(f.reason)) items.push(ic("mdi:leaf", "eco", "ECO"));
-    if (f.manual) items.push(ic("mdi:hand-back-right", "on", "Handverstellung"));
+    if (f.manual) {
+      const until = f.a.manual_override_until ? new Date(f.a.manual_override_until) : null;
+      const txt = until && !Number.isNaN(until.getTime()) ? `<small>${pad2(until.getHours())}:${pad2(until.getMinutes())}</small>` : "";
+      items.push(`<span class="ic">${ic("mdi:hand-back-right", "on", "Handverstellung")}${txt}</span>`);
+    }
     if (f.a.sun_active) items.push(ic("mdi:weather-sunny", "", "Sonne"));
     if (f.a.preheat) items.push(ic("mdi:clock-fast", "", "Vorheizen"));
     if (f.a.homeoffice) items.push(ic("mdi:laptop-account", "", "Home Office"));
@@ -628,6 +646,8 @@ class HomeHeatingControlCard extends HTMLElement {
     if (f.ids.problem && hass.states[f.ids.problem]?.state === "on") items.push(ic("mdi:alert-circle-outline", "warn", "Problem"));
     root.getElementById("icons").innerHTML = items.join("");
     root.getElementById("state").textContent = f.stateText;
+    const ht = f.ids.time ? hass.states[f.ids.time] : null;
+    root.getElementById("hrs").textContent = ht && !Number.isNaN(Number(ht.state)) ? `Heizzeit ${Number(ht.state).toLocaleString("de-DE", { maximumFractionDigits: 1 })} h` : "";
   }
 
   _paint() {
@@ -651,10 +671,11 @@ class HomeHeatingControlCard extends HTMLElement {
     const zoneName = this._config.name || (dec.attributes.friendly_name || "").replace(/\s*Entscheidung\s*$/i, "").replace(/^Heizung\s+/i, "") || "Zone";
     root.getElementById("name").textContent = zoneName;
     const text = (hass.formatEntityState ? hass.formatEntityState(dec) : null) || REASON_TEXT[dec.state] || dec.state;
-    root.getElementById("sub").style.display = this._config.show_subtitle === false ? "none" : "";
+    root.getElementById("sub").style.display = this._opt("show_subtitle") ? "" : "none";
     root.getElementById("sub").textContent = manual ? `Handverstellung, davor: ${REASON_TEXT[reason] || reason}` : text;
 
     const badge = root.getElementById("badge");
+    badge.style.display = this._opt("show_badge") ? "" : "none";
     badge.className = "badge";
     if (windowOpen) {
       badge.textContent = "Fenster offen";
@@ -767,6 +788,7 @@ class HomeHeatingControlCard extends HTMLElement {
 
     // Thermostate
     const trvBox = root.getElementById("trvs");
+    trvBox.style.display = this._opt("show_thermostats") ? "" : "none";
     trvBox.innerHTML = thermostats
       .map((id) => {
         const s = hass.states[id];
@@ -783,10 +805,13 @@ class HomeHeatingControlCard extends HTMLElement {
     const until = a.manual_override_until ? new Date(a.manual_override_until) : null;
     const fmtUntil = until && !Number.isNaN(until.getTime()) ? `${pad2(until.getHours())}:${pad2(until.getMinutes())}` : "keine";
     const hours = heatTime && !Number.isNaN(Number(heatTime.state)) ? `${Number(heatTime.state).toLocaleString("de-DE", { maximumFractionDigits: 1 })} h` : "–";
-    root.getElementById("foot").innerHTML = `
-      <div><p class="k">Heizzeit heute</p><p class="v">${hours}</p></div>
-      <div><p class="k">Handverstellung</p><p class="v">${manual ? `bis ${fmtUntil}` : "keine"}</p></div>
-      <div><p class="k">Fenster</p><p class="v">${windowOpen ? "offen" : "zu"}</p></div>`;
+    const foot = root.getElementById("foot");
+    foot.style.display = this._opt("show_footer") ? "" : "none";
+    foot.innerHTML = `
+      <div data-info="${ids.time || ids.decision}"><p class="k">Heizzeit heute</p><p class="v">${hours}</p></div>
+      <div data-info="${ids.decision}"><p class="k">Handverstellung</p><p class="v">${manual ? `bis ${fmtUntil}` : "keine"}</p></div>
+      <div data-info="${ids.decision}"><p class="k">Fenster</p><p class="v">${windowOpen ? "offen" : "zu"}</p></div>`;
+    foot.querySelectorAll("[data-info]").forEach((el) => el.addEventListener("click", () => this._moreInfo(el.dataset.info)));
   }
 }
 
@@ -820,7 +845,8 @@ class HomeHeatingControlCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.data = { show_subtitle: true, ...this._config };
+    const dial = this._config.style === "dial";
+    this._form.data = { show_subtitle: true, show_badge: true, show_thermostats: !dial, show_footer: !dial, ...this._config };
     this._form.schema = [
       {
         name: "entity",
@@ -841,8 +867,15 @@ class HomeHeatingControlCardEditor extends HTMLElement {
         },
       },
       { name: "show_subtitle", selector: { boolean: {} } },
+      { name: "show_badge", selector: { boolean: {} } },
+      { name: "show_thermostats", selector: { boolean: {} } },
+      { name: "show_footer", selector: { boolean: {} } },
     ];
-    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung", show_subtitle: "Untertitel anzeigen" };
+    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung", show_subtitle: "Untertitel anzeigen",
+      show_badge: "Betriebsanzeige oben rechts (heizt/ECO/ruht)",
+      show_thermostats: "Thermostat-Liste (Ist/Soll je Ventil)",
+      show_footer: "Fußzeile (Heizzeit, Handverstellung, Fenster)",
+    };
     this._form.computeLabel = (s) => labels[s.name] || s.name;
   }
 }
