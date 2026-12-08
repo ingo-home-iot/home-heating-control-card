@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.5.0"; // x-release-please-version
+const CARD_VERSION = "0.5.1"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -670,6 +670,7 @@ class HomeHeatingControlCard extends HTMLElement {
 
     const zoneName = this._config.name || (dec.attributes.friendly_name || "").replace(/\s*Entscheidung\s*$/i, "").replace(/^Heizung\s+/i, "") || "Zone";
     root.getElementById("name").textContent = zoneName;
+    root.getElementById("name").style.display = this._opt("show_name") ? "" : "none";
     const text = (hass.formatEntityState ? hass.formatEntityState(dec) : null) || REASON_TEXT[dec.state] || dec.state;
     root.getElementById("sub").style.display = this._opt("show_subtitle") ? "" : "none";
     root.getElementById("sub").textContent = manual ? `Handverstellung, davor: ${REASON_TEXT[reason] || reason}` : text;
@@ -846,7 +847,7 @@ class HomeHeatingControlCardEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     const dial = this._config.style === "dial";
-    this._form.data = { show_subtitle: true, show_badge: true, show_thermostats: !dial, show_footer: !dial, ...this._config };
+    this._form.data = { show_name: true, show_subtitle: true, show_badge: true, show_thermostats: !dial, show_footer: !dial, ...this._config };
     this._form.schema = [
       {
         name: "entity",
@@ -866,12 +867,14 @@ class HomeHeatingControlCardEditor extends HTMLElement {
           },
         },
       },
+      { name: "show_name", selector: { boolean: {} } },
       { name: "show_subtitle", selector: { boolean: {} } },
       { name: "show_badge", selector: { boolean: {} } },
       { name: "show_thermostats", selector: { boolean: {} } },
       { name: "show_footer", selector: { boolean: {} } },
     ];
-    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung", show_subtitle: "Untertitel anzeigen",
+    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung", show_name: "Überschrift (Zonenname) anzeigen",
+      show_subtitle: "Untertitel anzeigen",
       show_badge: "Betriebsanzeige oben rechts (heizt/ECO/ruht)",
       show_thermostats: "Thermostat-Liste (Ist/Soll je Ventil)",
       show_footer: "Fußzeile (Heizzeit, Handverstellung, Fenster)",
