@@ -4,7 +4,7 @@
  * Keine Abhängigkeiten, keine Build-Schritte: eine einzelne Datei.
  */
 
-const CARD_VERSION = "0.3.1"; // x-release-please-version
+const CARD_VERSION = "0.4.0"; // x-release-please-version
 
 const MIN_DEFAULT = 5;
 const MAX_DEFAULT = 30;
@@ -108,13 +108,14 @@ const STYLE = `
   .dial .target { color: #f2f2f2; font-size: 46px; font-weight: 400; }
   .dial .target.pending { color: #64b5f6; }
   .dial .small { color: #9a9a9e; }
-  .dial .state { position: absolute; left: 20%; right: 20%; top: 30.5%; text-align: center; font-size: 11px; line-height: 1.2; color: #8f8f94; pointer-events: none; }
-  .dial .icons { position: absolute; left: 0; right: 0; top: 21.5%; display: flex; justify-content: center; gap: 9px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 17px; }
+  .dial .state { position: absolute; left: 20%; right: 20%; top: 25%; text-align: center; font-size: 11px; line-height: 1.2; color: #8f8f94; pointer-events: none; }
+  .dial .icons { position: absolute; left: 0; right: 0; top: 73%; display: flex; justify-content: center; gap: 12px; pointer-events: none; color: #9a9a9e; --mdc-icon-size: 21px; }
+  .dial .icons .heat { color: var(--hhc-heat, #ff9800); }
+  .dial .icons .flame { color: #ff5722; filter: drop-shadow(0 0 4px rgba(255,87,34,.7)); }
+  .dial .icons .eco { color: var(--info-color, #2196f3); }
+  .dial .icons .off { color: #4a4a4e; }
   .dial .icons .on { color: var(--c); }
   .dial .icons .warn { color: var(--error-color, #f44336); }
-  .dial .pm { top: 79%; gap: 10px; }
-  .dial .pm .round { width: 34px; height: 34px; font-size: 20px; background: #161618; border-color: #333; color: #ddd; }
-  .dial .pm .round:hover { background: #222226; }
 `;
 
 function fmtTemp(v) {
@@ -441,8 +442,7 @@ class HomeHeatingControlCard extends HTMLElement {
           </svg>
           <div class="icons" id="icons"></div>
           <div class="state" id="state"></div>
-          <div class="center"><div class="set">SET</div><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>
-          <div class="pm"><button class="round" id="minus" aria-label="Kälter">−</button><button class="round" id="plus" aria-label="Wärmer">+</button></div>`;
+          <div class="center"><div class="set">SOLL</div><div class="target" id="target"></div><div class="small" id="roomtxt"></div></div>`;
   }
 
   _classicMarkup() {
@@ -615,9 +615,11 @@ class HomeHeatingControlCard extends HTMLElement {
     const hass = this._hass;
     const ic = (icon, cls, title) => `<ha-icon icon="${icon}" class="${cls}" title="${title}"></ha-icon>`;
     const items = [];
+    const zoneOn = !f.ids.enabled || hass.states[f.ids.enabled]?.state !== "off";
+    items.push(ic("mdi:radiator", zoneOn ? "heat" : "off", zoneOn ? "Zone an" : "Zone aus"));
     if (f.windowOpen) items.push(ic("mdi:window-open-variant", "warn", "Fenster offen"));
-    if (f.heating) items.push(ic("mdi:fire", "on", "heizt"));
-    else if (ECO_REASONS.has(f.reason)) items.push(ic("mdi:leaf", "on", "ECO"));
+    if (f.heating) items.push(ic("mdi:fire", "flame", "heizt"));
+    if (ECO_REASONS.has(f.reason)) items.push(ic("mdi:leaf", "eco", "ECO"));
     if (f.manual) items.push(ic("mdi:hand-back-right", "on", "Handverstellung"));
     if (f.a.sun_active) items.push(ic("mdi:weather-sunny", "", "Sonne"));
     if (f.a.preheat) items.push(ic("mdi:clock-fast", "", "Vorheizen"));
@@ -649,6 +651,7 @@ class HomeHeatingControlCard extends HTMLElement {
     const zoneName = this._config.name || (dec.attributes.friendly_name || "").replace(/\s*Entscheidung\s*$/i, "").replace(/^Heizung\s+/i, "") || "Zone";
     root.getElementById("name").textContent = zoneName;
     const text = (hass.formatEntityState ? hass.formatEntityState(dec) : null) || REASON_TEXT[dec.state] || dec.state;
+    root.getElementById("sub").style.display = this._config.show_subtitle === false ? "none" : "";
     root.getElementById("sub").textContent = manual ? `Handverstellung, davor: ${REASON_TEXT[reason] || reason}` : text;
 
     const badge = root.getElementById("badge");
@@ -706,7 +709,7 @@ class HomeHeatingControlCard extends HTMLElement {
     const t = root.getElementById("target");
     t.textContent = fmtTemp(target);
     t.classList.toggle("pending", this._pending !== null);
-    root.getElementById("roomtxt").textContent = Number.isFinite(roomT) ? `Raum ${fmtTemp(roomT)}` : "";
+    root.getElementById("roomtxt").textContent = Number.isFinite(roomT) ? `${this._isDial() ? "Ist" : "Raum"} ${fmtTemp(roomT)}` : "";
 
     // Bedienung
     const controls = root.getElementById("controls");
@@ -719,7 +722,7 @@ class HomeHeatingControlCard extends HTMLElement {
       controls.innerHTML = "";
       root.getElementById("hint").textContent = thermostats.length ? "" : "Keine Thermostate gefunden";
     }
-    if (!this._pmBound) {
+    if (!this._pmBound && root.getElementById("minus")) {
       this._pmBound = true;
       root.getElementById("minus").addEventListener("click", () => this._setPending((this._pending ?? this._target() ?? this._range().min) - STEP));
       root.getElementById("plus").addEventListener("click", () => this._setPending((this._pending ?? this._target() ?? this._range().min) + STEP));
@@ -817,7 +820,7 @@ class HomeHeatingControlCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.data = this._config;
+    this._form.data = { show_subtitle: true, ...this._config };
     this._form.schema = [
       {
         name: "entity",
@@ -837,8 +840,9 @@ class HomeHeatingControlCardEditor extends HTMLElement {
           },
         },
       },
+      { name: "show_subtitle", selector: { boolean: {} } },
     ];
-    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung" };
+    const labels = { entity: "Entscheidungssensor der Zone", name: "Name (optional)", style: "Darstellung", show_subtitle: "Untertitel anzeigen" };
     this._form.computeLabel = (s) => labels[s.name] || s.name;
   }
 }
